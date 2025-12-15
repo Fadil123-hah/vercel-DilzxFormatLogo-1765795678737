@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DILZX — Produk (Light Liquid)</title>
+  <style>
+    :root{
+      --accent:#00b894;
+      --accent-dark:#00946f;
+      --bg-light:#f7f8fb;
+      --card-bg: rgba(0,0,0,0.06);
+      --glass: rgba(255,255,255,0.7);
+      --text-dark:#071018;
+      --muted-dark: rgba(7,16,24,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html,body{ height:100%; margin:0; background:var(--bg-light); color:var(--text-dark); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; overflow-x:hidden; }
+
+    /* full-screen light liquid canvas behind content */
+  #galaxyCanvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:0;
+}
+
+/* ===== GALAXY VISIBILITY FIX (TAMBAHAN ONLY) ===== */
+
+/* body jangan nutup canvas */
+html,
+body {
+  background: transparent !important;
+}
+
+/* overlay tint siang / malam (bukan background solid) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(2,6,23,0.72); /* ⬅️ PENTING */
+}
+
+/* MALAM */
+/* SIANG → terang tapi galaxy masih kelihatan */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: #FFFFFF; /* ⬅️ PENTING */
+}
+
+/* MALAM → gelap tapi galaxy tetap hidup */
+body.dark::before {
+  background: rgba(1, 3, 12, 0.9);
+}
+
+/* pastikan galaxy tetap paling bawah */
+#galaxyCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+    /* content wrapper on top of canvas */
+    .wrap {
+      position:relative;
+      z-index:2;
+      max-width:1200px;
+      margin:0 auto;
+      padding:26px;
+    }
+
+    /* NAV */
+    .navbar {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:12px 14px;
+      background: rgba(255,255,255,0.65);
+      backdrop-filter: blur(8px);
+      border-radius:12px;
+      border:1px solid rgba(7,16,24,0.06);
+      box-shadow: 0 6px 18px rgba(7,16,24,0.06);
+      margin-bottom:18px;
+    }
+    .brand { font-weight:800; font-size:18px; color:var(--text-dark); }
+    .nav-right { display:flex; gap:10px; align-items:center; }
+    .btn { padding:10px 14px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer; border:0; }
+    .btn-contact { background:linear-gradient(90deg,var(--accent),var(--accent-dark)); color:#022; }
+    .btn-ghost { background:transparent; color:var(--text-dark); border:1px solid rgba(7,16,24,0.06); }
+
+    /* hero */
+    .hero { text-align:center; padding:44px 20px 8px; margin-bottom:6px; }
+    .hero h1 { margin:0; font-size:36px; font-weight:900; color:var(--text-dark); }
+    .hero p { margin:10px 0 0; color:var(--muted-dark); font-size:15px; }
+
+    /* info row (payment & channels) */
+    .info-row { display:flex; gap:18px; margin:18px 0; flex-wrap:wrap; }
+    .info-card { flex:1 1 320px; background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,250,250,0.88)); padding:14px; border-radius:12px; border:1px solid rgba(7,16,24,0.06); box-shadow: 0 6px 22px rgba(7,16,24,0.04); }
+    .info-card h4 { margin:0 0 8px; color:var(--text-dark); font-weight:800; }
+    .meta { color:var(--muted-dark); font-size:14px; line-height:1.45; }
+
+    /* products grid */
+    .products {
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap:20px;
+      padding:6px;
+      margin-bottom:18px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(250,250,250,0.94));
+      border-radius:14px;
+      padding:14px;
+      border:1px solid rgba(7,16,24,0.06);
+      box-shadow: 0 10px 30px rgba(7,16,24,0.04);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(7,16,24,0.06); }
+
+    .card .top { display:flex; gap:12px; align-items:center; }
+    .card img.logo { width:88px; height:88px; object-fit:cover; border-radius:10px; border:1px solid rgba(7,16,24,0.04); background: #fff; }
+    .card h3 { margin:0; font-size:18px; color:var(--text-dark); }
+    .card p { margin:0; color:var(--muted-dark); font-size:14px; line-height:1.45; }
+
+    .benefits { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+    .benefit { font-size:12px; padding:6px 10px; border-radius:999px; background:rgba(7,16,24,0.03); border:1px solid rgba(7,16,24,0.02); color:var(--muted-dark); }
+
+    .price { font-weight:900; color:var(--text-dark); font-size:16px; margin-top:4px; }
+
+    .actions { margin-top:auto; display:flex; gap:8px; flex-direction:column; }
+    .buy-btn { background:linear-gradient(90deg,var(--accent),var(--accent-dark)); color:#022; border-radius:10px; padding:10px; border:0; font-weight:900; cursor:pointer; }
+    .btn-secondary { background:transparent; border:1px solid rgba(7,16,24,0.06); color:var(--text-dark); padding:10px; border-radius:10px; font-weight:700; }
+
+    /* footer */
+    .footer { text-align:center; padding:28px; color:var(--muted-dark); font-size:13px; }
+
+    /* QR modal */
+    .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9999; background:rgba(7,16,24,0.45); }
+    .modal.open { display:flex; }
+    .modal-card { background:#fff; padding:18px; border-radius:12px; border:1px solid rgba(7,16,24,0.06); display:flex; gap:14px; align-items:center; max-width:820px; width:92%; }
+    .qr-box { width:220px; height:220px; border-radius:10px; overflow:hidden; background:#fff; display:flex; align-items:center; justify-content:center; border:1px solid rgba(7,16,24,0.04); }
+    .qr-box img { width:100%; height:100%; object-fit:cover; }
+
+    @media (max-width:880px){
+      .hero h1 { font-size:28px; }
+      .card img.logo { width:120px; height:120px; }
+    }
+    
+/* logo atas tengah, teks kiri */
+.card.logo-top-center {
+  text-align: left; /* teks BALIK KIRI */
+}
+
+.card.logo-top-center .top {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* logo tetap tengah */
+}
+
+/* logo ukuran sedang (bukan kegedean) */
+.card.logo-top-center img.logo {
+  width: 320px;
+  height: 320px;
+  margin-bottom: 12px;
+  object-fit: cover;
+}
+
+/* teks full lebar & kiri */
+.card.logo-top-center h3,
+.card.logo-top-center .price,
+.card.logo-top-center .meta {
+  width: 100%;
+  text-align: left;
+}
+
+/* ===== THEME ===== */
+:root {
+  --bg: #f7f8fb;
+  --card: rgba(255,255,255,0.95);
+  --text: #071018;
+  --muted: rgba(7,16,24,0.6);
+  --border: rgba(0,0,0,0.12);
+}
+
+body.dark {
+  --bg: #0c0f14;
+  --card: rgba(18,22,30,0.9);
+  --text: #eaeaf0;
+  --muted: rgba(234,234,240,0.6);
+  --border: rgba(255,255,255,0.18);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ===== APPLY THEME VARIABLE ===== */
+.card,
+.navbar,
+.info-card,
+.modal-card {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.meta {
+  color: var(--muted);
+}
+
+/* ===== THEME TOGGLE BUTTON ===== */
+.theme-toggle {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-toggle svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+}
+
+/* ===== NEGATIVE THEME CARD ===== */
+.theme-card {
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+
+/* siang → card gelap */
+body:not(.dark) .theme-card {
+  background: #0c0f14;
+  color: #ffffff;
+}
+
+/* malam → card terang */
+body.dark .theme-card {
+  background: #f4f6fb;
+  color: #0c0f14;
+}
+
+/* teks di theme card */
+.theme-card .theme-info {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.theme-card .theme-sub {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* toggle di theme card */
+.theme-card .theme-toggle {
+  border: 1px solid currentColor;
+  color: inherit;
+}
+
+/* ===== DARK MODE TEXT FIX (AMAN, TIDAK GLOBAL *) ===== */
+body.dark {
+  color: #ffffff;
+}
+
+body.dark h1,
+body.dark h2,
+body.dark h3,
+body.dark h4,
+body.dark p,
+body.dark span,
+body.dark a,
+body.dark button,
+body.dark .btn,
+body.dark .buy-btn,
+body.dark .btn-secondary,
+body.dark .price {
+  color: #ffffff;
+}
+
+/* muted text */
+body.dark .meta,
+body.dark .theme-sub {
+  color: rgba(255,255,255,0.7);
+}
+
+/* button border */
+body.dark button,
+body.dark .btn,
+body.dark .buy-btn,
+body.dark .btn-secondary {
+  border-color: rgba(255,255,255,0.25);
+}
+
+/* svg icon */
+body.dark svg {
+  stroke: #ffffff;
+  fill: none;
+}
+
+/* badge / benefit */
+body.dark .benefit {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.15);
+}
+
+/* ===== FORCE IMPORTANT TEXT (LAST LINE DEFENSE) ===== */
+body.dark .navbar,
+body.dark .brand,
+body.dark .price,
+body.dark .card h1,
+body.dark .card h2,
+body.dark .card h3,
+body.dark strong,
+body.dark b {
+  color: #ffffff !important;
+}
+
+/* ===== THEME CARD HARD FIX ===== */
+
+/* SIANG: card gelap */
+body:not(.dark) .theme-card,
+body:not(.dark) .theme-card * {
+  color: #ffffff !important;
+}
+
+/* MALAM: card terang */
+body.dark .theme-card,
+body.dark .theme-card * {
+  color: #0c0f14 !important;
+}
+
+/* tombol toggle ikut kontras */
+body.dark .theme-card .theme-toggle {
+  border-color: rgba() !important;
+}
+
+body:not(.dark) .theme-card .theme-toggle {
+  border-color: rgba(255,255,255,0.35) !important;
+}
+
+
+/* SIANG → bulan HITAM */
+body:not(.dark) .theme-toggle svg {
+  stroke: #ffffff !important;
+}
+
+/* MALAM → bulan PUTIH */
+body.dark .theme-toggle svg {
+  stroke: #0c0f14 !important;
+}
+
+/* footer default (siang) */
+.footer {
+  color: rgba(7,16,24,0.6);
+}
+
+/* footer dark mode → PUTIH */
+body.dark .footer {
+  color: rgba(255,255,255,0.8);
+}
+
+html,
+body {
+  background: transparent !important;
+}
+
+  </style>
+</head>
+<body>
+  <!-- Liquid background canvas (light-based) -->
+  <canvas id="galaxyCanvas"></canvas>
+
+  <div class="wrap" role="main">
+    <!-- NAV -->
+    <div class="navbar" role="navigation" aria-label="Navigasi">
+      <div class="brand">Dilzx Produk</div>
+      <div class="nav-right">
+        <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="btn btn-contact">Contact</button></a>
+        <a href="https://t.me/DilzxGachabot" target="_blank" rel="noopener"><button class="btn btn-ghost">Bot Gacha</button></a>
+        <a href="https://t.me/DilzxJasher_bot" target="_blank" rel="noopener"><button class="btn btn-ghost">Bot Jasher</button></a>
+      </div>
+    </div>
+    
+    <!-- Theme switch card (negative style) -->
+<div class="theme-card">
+  <div>
+    <div class="theme-info">Mode Tampilan</div>
+    <div class="theme-sub">Ganti siang / malam</div>
+  </div>
+
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+    <!-- SUN -->
+    <svg id="iconSun" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="5" stroke-width="2"/>
+      <line x1="12" y1="1" x2="12" y2="4" stroke-width="2"/>
+      <line x1="12" y1="20" x2="12" y2="23" stroke-width="2"/>
+      <line x1="1" y1="12" x2="4" y2="12" stroke-width="2"/>
+      <line x1="20" y1="12" x2="23" y2="12" stroke-width="2"/>
+    </svg>
+
+    <!-- MOON -->
+    <svg id="iconMoon" viewBox="0 0 24 24" fill="none" style="display:none">
+      <path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z" stroke-width="2"/>
+    </svg>
+  </button>
+</div>
+
+    <!-- HERO -->
+    <div class="hero">
+      <h1>Premium Mod Products</h1>
+      <p>Fast. Trusted. Updated. — Semua produk ready & support via Telegram</p>
+    </div>
+
+    <!-- Payment + Channels -->
+    <div class="info-row" role="region" aria-label="Payment dan Channels">
+      <div class="info-card">
+        <h4>Payment & Info</h4>
+        <div class="meta"><strong>DANA:</strong> 085640575727 — <strong>A/N:</strong> SURATI</div>
+        <div class="meta" style="margin-top:8px;">Wajib sertakan bukti transfer. Tanpa bukti, transaksi tidak diproses.</div>
+        <div style="margin-top:10px;">
+          <button class="btn-secondary" onclick="openQr('https://files.catbox.moe/wz5n03.jpg')">Tampilkan QR Pembayaran</button>
+        </div>
+      </div>
+
+      <div class="info-card">
+  <h4>Contact & Channels</h4>
+
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+    <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener">
+      <button class="btn btn-contact">Chat Admin</button>
+    </a>
+
+    <a href="https://t.me/DilzxJava_bot" target="_blank" rel="noopener">
+      <button class="btn btn-ghost">Limit Bot</button>
+    </a>
+
+    <a href="https://t.me/TESTIDILZX" target="_blank" rel="noopener">
+      <button class="btn btn-ghost">Testimoni</button>
+    </a>
+
+    <a href="https://t.me/DILZXHOST2" target="_blank" rel="noopener">
+      <button class="btn btn-ghost">Channel Resmi</button>
+    </a>
+
+    <a href="https://t.me/DILZXPUBLIC" target="_blank" rel="noopener">
+      <button class="btn btn-ghost">Room Public</button>
+    </a>
+  </div>
+</div>
+
+    <!-- Products -->
+    <section class="products" aria-label="Daftar Produk">
+      <!-- 1 -->
+<article class="card logo-top-center" aria-labelledby="p1">
+  <div class="top">
+    <img
+      class="logo"
+      src="https://files.catbox.moe/ioxxq7.jpg"
+      alt="Logo Produk"
+    />
+
+    <h3 id="p1">Jasa Buat Logo Coding</h3>
+    <div class="price">Rp 1K</div>
+    <div class="meta">
+      Custom logo sesuai request (foto, teks, background, style).
+    </div>
+  </div>
+
+  <div class="benefits">
+    <span class="benefit">Req Foto</span>
+    <span class="benefit">Req Teks</span>
+    <span class="benefit">Req Sosmed</span>
+  </div>
+
+  <div class="actions">
+    <a href="https://xmod.top/s/LogoFormat" target="_blank" rel="noopener">
+      <button class="buy-btn">Buy via Telegram</button>
+    </a>
+  </div>
+</article>
+
+   <article class="card" aria-labelledby="p2">
+  <div class="top">
+    <div style="flex:1">
+      <h3 id="pNEW">Murlog — Coding</h3>
+      <div class="meta">
+        Produk murlog coding
+      </div>
+      <div class="price">Rp 3K</div>
+    </div>
+  </div>
+
+  <div class="benefits">
+    <span class="benefit">Mentahan 200+</span>
+    <span class="benefit">Dapet Plp Coding </span>
+    <span class="benefit">Anti Pasaran</span>
+  </div>
+
+  <div class="actions">
+    <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener">
+      <button class="buy-btn">Buy via Telegram</button>
+    </a>
+  </div>
+</article>
+
+      <!-- 2 -->
+      <article class="card" aria-labelledby="p3">
+        <div class="top"><div style="flex:1"><h3 id="p3">Reseller Panel Privat</h3><div class="meta">Panel reseller privat — server privat, proteksi, support.</div><div class="price">Rp 5K</div></div></div>
+        <div class="benefits"><span class="benefit">Server Privat</span><span class="benefit">Anti Intip</span><span class="benefit">Support</span><span class="benefit">Bisa Open Panel</span></div>
+        <div class="actions">
+          <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a>
+          <a href="https://t.me/TESTIDILZX" target="_blank" rel="noopener"><button class="btn-secondary">Lihat Testi</button></a>
+        </div>
+      </article>
+
+      <!-- 3 -->
+      <article class="card" aria-labelledby="p4">
+        <div class="top"><div style="flex:1"><h3 id="p4">SC Gacha — No Up </h3><div class="meta">Paket dasar SC Gacha</div><div class="price">Rp 5K</div></div></div>
+        <div class="benefits"><span class="benefit">Free Item Dasar</span><span class="benefit">Support</span></div>
+        <div class="actions"><a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a></div>
+      </article>
+
+      <!-- 4 -->
+      <article class="card" aria-labelledby="p5">
+        <div class="top"><div style="flex:1"><h3 id="p5">SC Gacha — Free Up 1x</h3><div class="meta">Termasuk 1x free up </div><div class="price">Rp 7K</div></div></div>
+        <div class="benefits"><span class="benefit">Free Up 1x</span><span class="benefit">Support</span></div>
+        <div class="actions">
+          <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a>
+          <a href="https://t.me/DilzxGachabot" target="_blank" rel="noopener"><button class="btn-secondary">Lihat Bot Gacha</button></a>
+        </div>
+      </article>
+
+      <!-- 5 -->
+      <article class="card" aria-labelledby="p6">
+        <div class="top"><div style="flex:1"><h3 id="p6">SC Gacha — Free Up 2</h3><div class="meta">Paket 2x free up — peluang & item lebih baik.</div><div class="price">Rp 9K</div></div></div>
+        <div class="benefits"><span class="benefit">Free Up 2x</span><span class="benefit">Free Item</span></div>
+        <div class="actions">
+          <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a>
+          <a href="https://t.me/DilzxGachabot" target="_blank" rel="noopener"><button class="btn-secondary">Lihat Bot Gacha</button></a>
+        </div>
+      </article>
+
+      <!-- 6 -->
+      <article class="card" aria-labelledby="p7">
+        <div class="top"><div style="flex:1"><h3 id="p7">SC Gacha — Free Item</h3><div class="meta">Free Item + 1x up — paket populer untuk reseller starter.</div><div class="price">Rp 9K</div></div></div>
+        <div class="benefits"><span class="benefit">Free Item</span><span class="benefit">Free Up 1x</span></div>
+        <div class="actions">
+          <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a>
+          <a href="https://t.me/DilzxGachabot" target="_blank" rel="noopener"><button class="btn-secondary">Lihat Bot Gacha</button></a>
+        </div>
+      </article>
+
+      <!-- 7 -->
+      <article class="card" aria-labelledby="p8">
+        <div class="top"><div style="flex:1"><h3 id="p8">SC Gacha — Free Item + 2x</h3><div class="meta">Free item + 2x Up</div><div class="price">Rp 11K</div></div></div>
+        <div class="benefits"><span class="benefit">Free Item</span><span class="benefit">Free Up 2x</span></div>
+        <div class="actions">
+          <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a>
+          <a href="https://t.me/DilzxGachabot" target="_blank" rel="noopener"><button class="btn-secondary">Lihat Bot Gacha</button></a>
+        </div>
+      </article>
+
+      <!-- 8 -->
+      <article class="card" aria-labelledby="p9">
+        <div class="top"><div style="flex:1"><h3 id="p9">SC Gacha — Free Item No Up</h3><div class="meta">Free item tanpa up — hemat tapi tetap nilai jual.</div><div class="price">Rp 7K</div></div></div>
+        <div class="benefits"><span class="benefit">Free Item</span><span class="benefit">Resell Friendly</span></div>
+        <div class="actions">
+          <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a>
+          <a href="https://t.me/DilzxGachabot" target="_blank" rel="noopener"><button class="btn-secondary">Lihat Bot Gacha</button></a>
+        </div>
+      </article>
+
+      <!-- 9 -->
+      <article class="card" aria-labelledby="p10">
+        <div class="top"><div style="flex:1"><h3 id="p10">Ress Manen SC Gacha</h3><div class="meta">Full service ress manen: setup, support & hak jual kembali.</div><div class="price">Rp 15K</div></div></div>
+        <div class="benefits"><span class="benefit">Full Service</span><span class="benefit">Hak Jual Kembali</span><span class="benefit">Support Penuh</span></div>
+        <div class="actions">
+          <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener"><button class="buy-btn">Buy via Telegram</button></a>
+          <a href="https://t.me/DilzxGachabot" target="_blank" rel="noopener"><button class="btn-secondary">Lihat Bot Gacha</button></a>
+        </div>
+      </article>
+      
+  
+<!-- Jasher Premium -->
+<article class="card" aria-labelledby="p11">
+  <div class="top">
+    <div style="flex:1">
+      <h3 id="p11">Akses Bot Jasher — Premium</h3>
+      <div class="meta">
+        Akses premium bot Jasher dengan durasi fleksibel.
+      </div>
+    </div>
+  </div>
+
+  <div class="benefits">
+    <span class="benefit">Akses Fitur Premium</span>
+    <span class="benefit">Tanpa Batas Pakai</span>
+    <span class="benefit">Support Admin</span>
+  </div>
+
+  <div style="display:flex;gap:10px;">
+    <div style="flex:1">
+      <div class="price">Rp 1K — 1 Bulan</div>
+      <div style="margin-top:8px;">
+        <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener">
+          <button class="buy-btn">Buy Prem 1 Bulan</button>
+        </a>
+      </div>
+    </div>
+
+    <div style="flex:1">
+      <div class="price">Rp 2K — 2 Bulan</div>
+      <div style="margin-top:8px;">
+        <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener">
+          <button class="buy-btn">Buy Prem 2 Bulan</button>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top:12px;">
+    <a href="https://t.me/DilzxJasher_bot" target="_blank" rel="noopener">
+      <button class="btn-secondary">Lihat Bot Jasher</button>
+    </a>
+  </div>
+</article>
+
+<!-- Jasher Owner -->
+<article class="card" aria-labelledby="p12">
+  <div class="top">
+    <div style="flex:1">
+      <h3 id="p12">Akses Bot Jasher — Owner</h3>
+      <div class="meta">
+        Kontrol penuh bot Jasher (owner access).
+      </div>
+    </div>
+  </div>
+
+  <div class="benefits">
+    <span class="benefit">Add / Del Prem</span>
+    <span class="benefit">List User</span>
+    <span class="benefit">Open / Close Prem</span>
+    <span class="benefit">Kontrol Penuh</span>
+  </div>
+
+  <div class="price">Rp 3K — Owner</div>
+
+  <div class="actions">
+    <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener">
+      <button class="buy-btn">Buy Owner</button>
+    </a>
+    <a href="https://t.me/DilzxJasher_bot" target="_blank" rel="noopener">
+      <button class="btn-secondary">Lihat Bot Jasher</button>
+    </a>
+  </div>
+</article>
+
+    <div class="footer">© 2025 DILZX — All Rights Reserved.</div>
+  </div>
+ 
+
+  <!-- QR modal -->
+ <div id="qrModal" class="modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <div class="qr-box">
+      <img id="qrModalImg" src="https://files.catbox.moe/wz5n03.jpg" alt="QR Pembayaran">
+    </div>
+    <div style="color:var(--muted-dark);max-width:520px;">
+      <div style="font-weight:800;color:var(--text-dark);margin-bottom:8px;">Scan untuk bayar</div>
+      <div class="meta">DANA: <strong>085640575727</strong> — A/N: <strong>SURATI</strong></div>
+
+      <!-- 🔽 TAMBAH BAGIAN INI -->
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+  <button class="btn-secondary" onclick="closeQr()">Tutup</button>
+
+  <!-- 🔥 TOMBOL DOWNLOAD DI BAWAH -->
+  <button class="buy-btn" onclick="downloadQr()">Download QR</button>
+
+  <a href="https://t.me/dilzxxyz" target="_blank" rel="noopener">
+    <button class="buy-btn">Chat Admin</button>
+          
+        </a>
+      </div>
+      <!-- 🔼 SAMPAI SINI -->
+
+    </div>
+  </div>
+</div>
+
+<!-- OGL -->
+<script src="https://cdn.jsdelivr.net/npm/ogl@0.0.32/dist/ogl.min.js"></script>
+
+<script>
+(() => {
+  const { Renderer, Program, Mesh, Triangle, Color } = OGL;
+  const canvas = document.getElementById('galaxyCanvas');
+
+  const renderer = new Renderer({
+    canvas,
+    alpha: true,
+    premultipliedAlpha: false
+  });
+
+  const gl = renderer.gl;
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  const vertex = `
+    attribute vec2 position;
+    attribute vec2 uv;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position, 0.0, 1.0);
+    }
+  `;
+
+  const fragment = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uTime;
+    uniform vec3 uResolution;
+
+    float star(vec2 uv){
+      float d = length(uv);
+      return 0.04 / (d*d + 0.02);
+    }
+
+    void main(){
+      vec2 uv = (vUv - 0.5) * vec2(uResolution.x/uResolution.y,1.0) * 3.0;
+      vec3 col = vec3(0.0);
+
+      for(float i=0.0;i<1.0;i+=0.25){
+        vec2 p = uv * mix(20.0,2.0,i) + i*200.0;
+        vec2 gv = fract(p)-0.5;
+        col += star(gv) * vec3(1.2, 1.4, 1.6);
+      }
+
+      gl_FragColor = vec4(col,1.0);
+    }
+  `;
+
+  const program = new Program(gl,{
+    vertex,
+    fragment,
+    uniforms:{
+      uTime:{value:0},
+      uResolution:{value:new Color()}
+    }
+  });
+
+  const mesh = new Mesh(gl,{
+    geometry:new Triangle(gl),
+    program
+  });
+
+  function resize(){
+    renderer.setSize(innerWidth,innerHeight);
+    program.uniforms.uResolution.value.set(
+      gl.canvas.width,
+      gl.canvas.height,
+      gl.canvas.width/gl.canvas.height
+    );
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function update(t){
+    requestAnimationFrame(update);
+    program.uniforms.uTime.value = t * 0.001;
+    renderer.render({scene: mesh});
+  }
+  requestAnimationFrame(update);
+})();
+</script>
+
+  <!-- UI helpers -->
+  <script>
+let currentQrUrl = '';
+
+function openQr(img){
+  const modal = document.getElementById('qrModal');
+  const imgEl = document.getElementById('qrModalImg');
+
+  currentQrUrl = img || 'https://files.catbox.moe/wz5n03.jpg';
+  imgEl.src = currentQrUrl;
+
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden','false');
+}
+
+function downloadQr(){
+  if(!currentQrUrl) return;
+
+  fetch(currentQrUrl)
+    .then(res => res.blob())
+    .then(blob => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'QR-Pembayaran.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    })
+    .catch(() => {
+      alert('Gagal download QR');
+    });
+}
+    function closeQr(){
+      const modal = document.getElementById('qrModal');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden','true');
+    }
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeQr(); });
+
+    // openTelegram fallback (for buttons using .buy-btn-intent)
+    function openTelegram(bot){
+      bot = (bot||'dilzxxyz').replace(/^@/,'');
+      const tgProto = 'tg://resolve?domain=' + bot;
+      const web = 'https://t.me/' + bot;
+      // try protocol (mobile) then fallback to web
+      window.location.href = tgProto;
+      setTimeout(()=>{ window.open(web,'_blank'); }, 700);
+    }
+
+    // delegate for buy-btn-intent (if you add such buttons)
+    document.addEventListener('click', function(e){
+      const t = e.target;
+      if(t && t.matches && t.matches('.buy-btn-intent')){
+        e.preventDefault();
+        openTelegram(t.dataset.bot);
+      }
+    });
+  </script>
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const toggle = document.getElementById('themeToggle');
+  const sun = document.getElementById('iconSun');
+  const moon = document.getElementById('iconMoon');
+
+  if (!toggle) {
+    console.error('themeToggle not found');
+    return;
+  }
+
+  function setTheme(isDark) {
+    document.body.classList.toggle('dark', isDark);
+    sun.style.display = isDark ? 'none' : 'block';
+    moon.style.display = isDark ? 'block' : 'none';
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  }
+
+  // load saved theme
+  const saved = localStorage.getItem('theme');
+  setTheme(saved === 'dark');
+
+  toggle.addEventListener('click', () => {
+    const isDark = !document.body.classList.contains('dark');
+    setTheme(isDark);
+  });
+});
+</script>
+
+</body>
+</html>
